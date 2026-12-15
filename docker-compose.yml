@@ -1,0 +1,68 @@
+# Visual Studio:       set docker-compose as the startup project and press F5
+# Command line:        docker compose up --build    -> https://localhost:5081/swagger (HTTP on 5080 redirects there)
+# Only Postgres/Redis: docker compose up -d postgres redis, then run the API from the IDE (same ports as appsettings.json)
+services:
+  url-shortener.api:
+    container_name: url-shortener-api
+    image: ${DOCKER_REGISTRY-}url-shortener-api
+    build:
+      context: .
+      dockerfile: src/UrlShortener.API/Dockerfile
+    ports:
+      - "5080:8080"
+    environment:
+      - ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=url_shortener;Username=postgres;Password=postgres
+      - ConnectionStrings__Redis=redis:6379,abortConnect=false
+      - ShortUrls__BaseUrl=http://localhost:5080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - url-shortener-network
+
+  # From the host: localhost:5433, user postgres, password postgres
+  postgres:
+    container_name: url-shortener-postgres
+    image: postgres:18-alpine
+    ports:
+      - "5433:5432" # host 5433 so it doesn't clash with a local Postgres; containers still use postgres:5432
+    environment:
+      - POSTGRES_DB=url_shortener
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgresdata:/var/lib/postgresql # 18+ keeps its data in a versioned folder under here, not in /var/lib/postgresql/data
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d url_shortener"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - url-shortener-network
+
+  redis:
+    container_name: url-shortener-redis
+    image: redis:alpine
+    ports:
+      - "6381:6379" # host 6381 so it doesn't clash with Playground's Redis on 6380; containers still use redis:6379
+    volumes:
+      - redisdata:/data
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - url-shortener-network
+
+networks:
+  url-shortener-network:
+
+volumes:
+  postgresdata:
+  redisdata:

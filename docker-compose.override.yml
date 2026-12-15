@@ -1,0 +1,17 @@
+# Applied on top of docker-compose.yml by "docker compose up" and by Visual Studio.
+# HTTPS uses the ASP.NET Core development certificate, exported once with:
+#   dotnet dev-certs https -ep "$env:USERPROFILE\.aspnet\https\aspnetapp.pfx" -p "password!1234"
+#   dotnet dev-certs https --trust
+services:
+  url-shortener.api:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTPS_PORTS=8081
+      - ASPNETCORE_HTTPS_PORT=5081 # where HTTP requests are redirected to: the host's port, not the container's
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/aspnetapp.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=password!1234
+      - ShortUrls__BaseUrl=https://localhost:5081
+    ports:
+      - "5081:8081"
+    volumes:
+      - ~/.aspnet/https:/https:ro
