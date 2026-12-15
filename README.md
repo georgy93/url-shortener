@@ -10,12 +10,7 @@ A .NET 11 minimal API that turns long URLs into short ones, with Postgres for st
 | Command line | `docker compose up --build` | https://localhost:5081/swagger |
 | API from the IDE, stores in Docker | `docker compose up -d postgres redis`, then run **UrlShortener.API** | https://localhost:5081/swagger |
 
-HTTP on `localhost:5080` redirects to HTTPS on `5081`. HTTPS uses the ASP.NET Core development certificate; the containers read it from `%USERPROFILE%\.aspnet\https\aspnetapp.pfx`. If that file doesn't exist yet, export and trust it once:
-
-```
-dotnet dev-certs https -ep "$env:USERPROFILE\.aspnet\https\aspnetapp.pfx" -p "password!1234"
-dotnet dev-certs https --trust
-```
+HTTP on `localhost:5080` redirects to HTTPS on `5081`. HTTPS uses the ASP.NET Core development certificate; the containers read it from `%USERPROFILE%\.aspnet\https\aspnetapp.pfx`.
 
 Postgres listens on `localhost:5433` (user and password `postgres`), Redis on `localhost:6381`. The database schema is migrated on start-up.
 
