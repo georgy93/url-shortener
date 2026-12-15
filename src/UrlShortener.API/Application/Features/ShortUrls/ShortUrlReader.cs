@@ -29,14 +29,12 @@ internal sealed class ShortUrlReader(HybridCache cache, DbDataSource dataSource)
         CacheOptions,
         cancellationToken: cancellationToken);
 
-    // Throws instead of returning null so an unknown code is never cached: an alias that someone
-    // looked up before it existed works the moment it is created.
     private static async Task<CachedShortUrl> LoadAsync(DbDataSource dataSource, string code, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
 
         var row = await connection.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(Sql, new { code }, cancellationToken: cancellationToken))
-            ?? throw new ShortUrlNotFoundException(code);
+            ?? throw new ShortUrlNotFoundException(code); // Throws instead of returning null so an unknown code is never cached
 
         return new CachedShortUrl(row.Code, row.OriginalUrl, AsUtc(row.CreatedAt), row.ExpiresAt is { } expiresAt ? AsUtc(expiresAt) : null);
     }
